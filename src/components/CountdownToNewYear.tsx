@@ -1,14 +1,12 @@
-import React, { useEffect, useState, useMemo, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import Confetti from "react-confetti";
-import BackgroundImg from "../assets/img.gif";
-import FrTom from "../assets/fr-tom.jpeg";
-import FrNelson from "../assets/fr-nelson.jpeg";
-import FrNassise from "../assets/fr-nassise.jpeg";
-import FrTony from "../assets/fr-tony.jpeg";
-import FrJoseph from "../assets/fr-joseph.jpeg";
-import FrPatrick from "../assets/fr-patrick.jpeg";
+import BackgroundImg from "../assets/Tender Holy Family in Warm Impasto.png";
 import HnyVideo from "../assets/hny-3.mp4";
-import WelcomeVideo from "../assets/welcome.mp4";
+// import WelcomeVideo from "../assets/welcome.mp4";
+import IntroVideo from "../assets/ca6986483c30f5e7c07a20d3466c6b6b_720w.mp4";
+import BgInterludeVideo from "../assets/81eb5207239d5907a6cb03658bdc3e62_720w.mp4";
+import FinalCountdownVideo from "../assets/1222.mp4";
+import MclenhubLogo from "../assets/1001192995.png";
 
 interface TimeLeft {
   days: number;
@@ -17,51 +15,94 @@ interface TimeLeft {
   seconds: number;
 }
 
-const CountdownToNewYear: React.FC = () => {
-  // ============================================
-  // SET YOUR TARGET DATE HERE
-  // ============================================
-  // Format: new Date(year, month - 1, day, hour, minute, second)
-  // Example: new Date(2026, 0, 1, 0, 0, 0) = January 1, 2026 at 00:00:00
-  // Example: new Date(2025, 11, 25, 12, 0, 0) = December 25, 2025 at 12:00:00
-  // Example: new Date(2025, 5, 15, 18, 30, 0) = June 15, 2025 at 18:30:00
-  const TARGET_DATE = new Date(2026, 0, 1, 0, 0, 0); // December 26, 2025 at 12:00:00
-  // ============================================
+// ============================================
+// SET YOUR TARGET DATE HERE
+// ============================================
+// Format: new Date(year, month - 1, day, hour, minute, second)
+// Example: new Date(2026, 0, 1, 0, 0, 0) = January 1, 2026 at 00:00:00
+// Example: new Date(2025, 11, 25, 12, 0, 0) = December 25, 2025 at 12:00:00
+// Example: new Date(2025, 5, 15, 18, 30, 0) = June 15, 2025 at 18:30:00
+const TARGET_DATE = new Date(2027, 0, 1, 0, 0, 0);
+// ============================================
 
-  const [timeLeft, setTimeLeft] = useState<TimeLeft>({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
+const YEAR_START = new Date(TARGET_DATE.getFullYear() - 1, 0, 1, 0, 0, 0);
+const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+const NEW_YEAR_MESSAGE =
+  "From all of us at MCLENHUB, we wish all parishioners of Holy Family a happy new year filled with good health, renewed energy, greater opportunites to learn, build and launch your dreams.";
+
+const getTimeLeft = (): TimeLeft => {
+  const timeDiff = Math.max(0, TARGET_DATE.getTime() - Date.now());
+  return {
+    days: Math.floor(timeDiff / (1000 * 60 * 60 * 24)),
+    hours: Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+    minutes: Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60)),
+    seconds: Math.floor((timeDiff % (1000 * 60)) / 1000),
+  };
+};
+
+const getYearProgress = () => {
+  const total = TARGET_DATE.getTime() - YEAR_START.getTime();
+  const elapsed = Date.now() - YEAR_START.getTime();
+  return Math.min(100, Math.max(0, (elapsed / total) * 100));
+};
+
+const RollingDigit: React.FC<{ digit: number }> = ({ digit }) => (
+  <span className="digit-window">
+    <span className="digit-strip" style={{ transform: `translateY(-${digit * 10}%)` }}>
+      {DIGITS.map((d) => (
+        <span key={d}>{d}</span>
+      ))}
+    </span>
+  </span>
+);
+
+const TimeUnit: React.FC<{ value: number; label: string; accent?: boolean }> = ({
+  value,
+  label,
+  accent,
+}) => {
+  const digits = String(value).padStart(2, "0").split("").map(Number);
+  return (
+    <div className="flex flex-col items-center">
+      <div
+        className={`flex font-display font-medium leading-none tracking-tight text-[clamp(3.5rem,10vw,9.5rem)] ${
+          accent ? "digits-accent" : "text-white"
+        }`}
+      >
+        {digits.map((d, i) => (
+          <RollingDigit key={digits.length - i} digit={d} />
+        ))}
+      </div>
+      <span className="mt-3 md:mt-5 text-[0.65rem] md:text-xs font-medium uppercase tracking-[0.4em] text-white/45">
+        {label}
+      </span>
+    </div>
+  );
+};
+
+const Separator = () => (
+  <span className="hidden sm:block font-display font-light text-[clamp(2.5rem,7vw,7rem)] leading-none text-white/20 animate-blink -mt-8">
+    :
+  </span>
+);
+
+const CountdownToNewYear: React.FC = () => {
+  const [timeLeft, setTimeLeft] = useState<TimeLeft>(getTimeLeft);
+  const [yearProgress, setYearProgress] = useState(getYearProgress);
+  const [showIntro, setShowIntro] = useState(true);
+  const [showBgVideo, setShowBgVideo] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
-  const [showWelcomeVideo, setShowWelcomeVideo] = useState(false);
+  const [typedCount, setTypedCount] = useState(0);
+  // const [showWelcomeVideo, setShowWelcomeVideo] = useState(false);
   const [windowSize, setWindowSize] = useState({
     width: window.innerWidth,
     height: window.innerHeight,
   });
   const videoRef = useRef<HTMLVideoElement>(null);
-  const welcomeVideoRef = useRef<HTMLVideoElement>(null);
-
-  // Generate star positions once
-  const starPositions = useMemo(() => 
-    Array.from({ length: 50 }, () => ({
-      left: Math.random() * 100,
-      top: Math.random() * 100,
-      delay: Math.random() * 2,
-      duration: 1 + Math.random() * 2,
-    })), []
-  );
-
-  // Generate particle positions once
-  const particlePositions = useMemo(() =>
-    Array.from({ length: 20 }, () => ({
-      left: Math.random() * 100,
-      top: Math.random() * 100,
-      delay: Math.random() * 5,
-      duration: 10 + Math.random() * 10,
-    })), []
-  );
+  const bgVideoRef = useRef<HTMLVideoElement>(null);
+  const finalVideoRef = useRef<HTMLVideoElement>(null);
+  // const welcomeVideoRef = useRef<HTMLVideoElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const updateWindowSize = () => {
@@ -75,50 +116,52 @@ const CountdownToNewYear: React.FC = () => {
     return () => window.removeEventListener("resize", updateWindowSize);
   }, []);
 
-
   useEffect(() => {
+    let timer: number;
+
     const updateCountdown = () => {
-      const now = new Date();
-      const timeDiff = TARGET_DATE.getTime() - now.getTime();
+      const next = getTimeLeft();
+      setTimeLeft(next);
+      setYearProgress(getYearProgress());
+      setShowConfetti(
+        next.days === 0 && next.hours === 0 && next.minutes === 0 && next.seconds === 0
+      );
 
-      if (timeDiff <= 0) {
-        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-        setShowConfetti(true);
-        return;
-      }
-
-      setTimeLeft({
-        days: Math.floor(timeDiff / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
-        minutes: Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60)),
-        seconds: Math.floor((timeDiff % (1000 * 60)) / 1000),
-      });
-      setShowConfetti(false);
+      // Re-tick exactly when the displayed second changes (not 1s after mount),
+      // so "00" appears on time instead of up to a second late.
+      const remaining = TARGET_DATE.getTime() - Date.now();
+      const delay = remaining > 0 ? remaining % 1000 || 1000 : 1000;
+      timer = window.setTimeout(updateCountdown, delay + 5);
     };
 
     updateCountdown();
-    const interval = setInterval(updateCountdown, 1000);
-    return () => clearInterval(interval);
+    return () => window.clearTimeout(timer);
   }, []);
 
-  const TimeUnit: React.FC<{ value: number; label: string }> = ({ value, label }) => (
-    <div className="flex flex-col items-center">
-      <div className="relative">
-        <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent rounded-2xl blur-xl"></div>
-        <div className="relative bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-md border border-white/20 rounded-2xl p-6 md:p-8 lg:p-10 xl:p-12 shadow-2xl min-w-[100px] md:min-w-[140px] lg:min-w-[180px] xl:min-w-[220px] 2xl:min-w-[260px]">
-          <div className="text-5xl md:text-7xl lg:text-8xl xl:text-9xl 2xl:text-[10rem] font-bold bg-gradient-to-br from-white via-white to-white/80 bg-clip-text text-transparent">
-            {String(value).padStart(2, "0")}
-          </div>
-        </div>
-      </div>
-      <div className="mt-4 text-sm md:text-base lg:text-lg xl:text-xl 2xl:text-2xl font-medium text-white/70 uppercase tracking-wider">
-        {label}
-      </div>
-    </div>
-  );
+  const handlePanelMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const rect = panel.getBoundingClientRect();
+    panel.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    panel.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  };
 
-  const isNewYear = timeLeft.days === 0 && timeLeft.hours === 0 && 
+  const isNewYear = timeLeft.days === 0 && timeLeft.hours === 0 &&
                    timeLeft.minutes === 0 && timeLeft.seconds === 0;
+
+  // Final 10 seconds before New Year (00:00:00:10 down to 00:00:00:01)
+  const isFinalTenSeconds = timeLeft.days === 0 && timeLeft.hours === 0 &&
+                            timeLeft.minutes === 0 && timeLeft.seconds >= 1 && timeLeft.seconds <= 10;
+
+  // Play final 10-second countdown video
+  useEffect(() => {
+    if (isFinalTenSeconds && finalVideoRef.current) {
+      finalVideoRef.current.currentTime = 0;
+      finalVideoRef.current.play().catch((error) => {
+        console.error("Error playing final countdown video:", error);
+      });
+    }
+  }, [isFinalTenSeconds]);
 
   // Play video when countdown finishes
   useEffect(() => {
@@ -129,91 +172,113 @@ const CountdownToNewYear: React.FC = () => {
     }
   }, [isNewYear]);
 
-  // Handle hny-3 video end - play welcome video
-  const handleHnyVideoEnd = () => {
-    setShowWelcomeVideo(true);
-    if (welcomeVideoRef.current) {
-      welcomeVideoRef.current.play().catch((error) => {
-        console.error("Error playing welcome video:", error);
-      });
-    }
-  };
-
-  // Play welcome video when it should be shown
+  // After 5 seconds of Happy New Year display, reveal message letter by letter
   useEffect(() => {
-    if (showWelcomeVideo && welcomeVideoRef.current) {
-      welcomeVideoRef.current.play().catch((error) => {
-        console.error("Error playing welcome video:", error);
+    if (!isNewYear) {
+      setTypedCount(0);
+      return;
+    }
+
+    let typeInterval: number | undefined;
+    setTypedCount(0);
+    const startTimer = window.setTimeout(() => {
+      typeInterval = window.setInterval(() => {
+        setTypedCount((prev) => {
+          if (prev >= NEW_YEAR_MESSAGE.length) {
+            window.clearInterval(typeInterval);
+            return prev;
+          }
+          return prev + 1;
+        });
+      }, 40);
+    }, 5000);
+
+    return () => {
+      window.clearTimeout(startTimer);
+      if (typeInterval !== undefined) window.clearInterval(typeInterval);
+    };
+  }, [isNewYear, NEW_YEAR_MESSAGE]);
+
+  // Trigger background interlude video every minute when seconds hit 08
+  useEffect(() => {
+    if (showIntro || isNewYear || isFinalTenSeconds) return;
+
+    if (timeLeft.seconds === 8 && !showBgVideo) {
+      setShowBgVideo(true);
+    }
+  }, [showIntro, isNewYear, isFinalTenSeconds, timeLeft.seconds, showBgVideo]);
+
+  useEffect(() => {
+    if (showBgVideo && bgVideoRef.current) {
+      bgVideoRef.current.currentTime = 0;
+      bgVideoRef.current.play().catch((error) => {
+        console.error("Error playing background video:", error);
       });
     }
-  }, [showWelcomeVideo]);
+  }, [showBgVideo]);
 
-  // Determine which image to show in the final 10 seconds
-  const showFinalSecondsImage = timeLeft.days === 0 && timeLeft.hours === 0 && 
-                                timeLeft.minutes === 0 && timeLeft.seconds >= 1 && timeLeft.seconds <= 10;
-  
-  const getFinalSecondsText = (): string | undefined => {
-    const textMap: { [key: number]: string } = {
-      10: "More Joy",
-      9: "Less Fear",
-      8: "I Survived",
-      7: "Now I Thrive...",
-    };
-    return textMap[timeLeft.seconds as keyof typeof textMap];
-  };
-  
-  const getFinalSecondsImage = (): string | undefined => {
-    const imageMap: { [key: number]: string } = {
-      6: FrTom,
-      5: FrNelson,
-      4: FrNassise,
-      3: FrPatrick,
-      2: FrTony,
-      1: FrJoseph,
-    };
-    return imageMap[timeLeft.seconds as keyof typeof imageMap];
-  };
-  
-  const finalSecondsImage = getFinalSecondsImage();
-  const finalSecondsText = getFinalSecondsText();
+  // // Handle hny-3 video end - play welcome video
+  // const handleHnyVideoEnd = () => {
+  //   setShowWelcomeVideo(true);
+  //   if (welcomeVideoRef.current) {
+  //     welcomeVideoRef.current.play().catch((error) => {
+  //       console.error("Error playing welcome video:", error);
+  //     });
+  //   }
+  // };
 
-  // Calculate gap based on window width for better responsiveness on large screens
-  const getCountdownGap = () => {
-    const width = windowSize.width;
-    if (width >= 1536) return '144px'; // 2xl: gap-36
-    if (width >= 1280) return '112px'; // xl: gap-28
-    if (width >= 1024) return '80px'; // lg: gap-20
-    if (width >= 768) return '32px'; // md: gap-8
-    return '24px'; // gap-6
-  };
+  // // Play welcome video when it should be shown
+  // useEffect(() => {
+  //   if (showWelcomeVideo && welcomeVideoRef.current) {
+  //     welcomeVideoRef.current.play().catch((error) => {
+  //       console.error("Error playing welcome video:", error);
+  //     });
+  //   }
+  // }, [showWelcomeVideo]);
+
+  const targetYear = TARGET_DATE.getFullYear();
 
   return (
-    <div className="min-h-screen w-full relative overflow-hidden flex items-center justify-center">
-      {/* Background Image */}
-      <div 
-        className="absolute inset-0 bg-contain bg-center bg-no-repeat"
-        style={{
-          backgroundImage: `url(${BackgroundImg})`,
-        }}
-      ></div>
-      
-      {/* Gradient Overlay for better text readability */}
-      <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/80 via-purple-900/70 to-pink-900/80"></div>
-      
-      {/* Animated Stars Effect */}
-      <div className="absolute inset-0 overflow-hidden">
-        {starPositions.map((star, i) => (
-          <div
-            key={i}
-            className="absolute w-1 h-1 bg-white rounded-full animate-pulse"
-            style={{
-              left: `${star.left}%`,
-              top: `${star.top}%`,
-              animationDelay: `${star.delay}s`,
-              animationDuration: `${star.duration}s`,
-            }}
-          />
-        ))}
+    <div
+      className="min-h-screen w-full relative overflow-hidden flex items-center justify-center bg-[#07060d] text-white"
+      data-interlude={showBgVideo && !showIntro && !isNewYear}
+    >
+      {/* Background image */}
+      <div
+        className="absolute inset-0 bg-cover bg-center"
+        style={{ backgroundImage: `url(${BackgroundImg})` }}
+      />
+      {/* Periodic background interlude video (every 1 minute) */}
+      <video
+        ref={bgVideoRef}
+        src={BgInterludeVideo}
+        className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 pointer-events-none ${
+          showBgVideo && !showIntro && !isNewYear ? "opacity-100" : "opacity-0"
+        }`}
+        muted
+        playsInline
+        onEnded={() => setShowBgVideo(false)}
+      />
+      {/* Warm dark scrim for readability */}
+      <div className="scrim absolute inset-0 bg-gradient-to-b from-[#07060d]/45 via-[#07060d]/25 to-[#07060d]/60" />
+
+      {/* Aurora */}
+      <div className="aurora" aria-hidden>
+        <span className="aurora-blob aurora-violet" />
+        <span className="aurora-blob aurora-rose" />
+        <span className="aurora-blob aurora-amber" />
+      </div>
+
+      {/* Grid + grain */}
+      <div className="absolute inset-0 bg-grid pointer-events-none" aria-hidden />
+      <div className="absolute inset-0 grain pointer-events-none" aria-hidden />
+
+      {/* Giant outlined year watermark */}
+      <div
+        className="absolute inset-0 flex items-center justify-center pointer-events-none select-none"
+        aria-hidden
+      >
+        <span className="year-watermark font-display font-bold">{targetYear}</span>
       </div>
 
       {/* Confetti */}
@@ -227,21 +292,21 @@ const CountdownToNewYear: React.FC = () => {
         />
       )}
 
-      {/* New Year Video */}
-      {isNewYear && !showWelcomeVideo && (
-        <div className="fixed inset-0 z-50 bg-black">
+      {/* New Year Video - always preloaded, revealed at 00:00:00 */}
+      <div className={`fixed inset-0 z-50 bg-black ${isNewYear ? "" : "invisible pointer-events-none"}`}>
           <video
             ref={videoRef}
             src={HnyVideo}
+            preload="auto"
             className="w-full h-full object-cover"
-            autoPlay
+            loop
             muted
             playsInline
-            onEnded={handleHnyVideoEnd}
+            // onEnded={handleHnyVideoEnd}
           />
           {/* Happy New Year Text Overlay */}
-          <div className="absolute inset-0 flex items-center justify-center z-[60]">
-            <h1 className="text-6xl md:text-8xl lg:text-9xl font-bold text-center animate-hny-text">
+          <div className="absolute inset-0 flex flex-col items-center justify-center z-[60] px-6 py-8 text-center overflow-y-auto">
+            <h1 className={`text-6xl md:text-8xl lg:text-9xl font-bold text-center ${isNewYear ? "animate-hny-text" : "opacity-0"}`}>
               <span className="block bg-gradient-to-r from-yellow-300 via-pink-300 via-purple-300 to-yellow-300 bg-clip-text text-transparent drop-shadow-2xl" style={{
                 fontFamily: "'Playfair Display', serif",
                 textShadow: '0 0 40px rgba(255, 255, 255, 0.5), 0 0 80px rgba(255, 255, 255, 0.3)',
@@ -251,11 +316,30 @@ const CountdownToNewYear: React.FC = () => {
                 HAPPY NEW YEAR
               </span>
             </h1>
-          </div>
-        </div>
-      )}
 
-      {/* Welcome Video - Plays after hny-3 */}
+            {typedCount > 0 && (
+              <p
+                className="mt-8 max-w-3xl text-lg md:text-2xl lg:text-3xl font-light leading-relaxed text-white/95 drop-shadow-[0_2px_16px_rgba(0,0,0,0.9)]"
+                style={{ fontFamily: "'Playfair Display', serif" }}
+              >
+                {NEW_YEAR_MESSAGE.slice(0, typedCount)}
+                {typedCount < NEW_YEAR_MESSAGE.length && (
+                  <span className="inline-block w-[2px] h-[1em] ml-1 align-middle bg-yellow-300 animate-blink" />
+                )}
+              </p>
+            )}
+
+            {typedCount >= NEW_YEAR_MESSAGE.length && (
+              <img
+                src={MclenhubLogo}
+                alt="mclenhub"
+                className="animate-fade-in mt-10 h-16 md:h-24 w-auto object-contain"
+              />
+            )}
+          </div>
+      </div>
+
+      {/* Welcome Video - Plays after hny-3 (disabled: welcome.mp4 is missing)
       {showWelcomeVideo && (
         <div className="fixed inset-0 z-50 bg-black">
           <video
@@ -268,102 +352,92 @@ const CountdownToNewYear: React.FC = () => {
             playsInline
           />
         </div>
+      )} */}
+
+      {/* Intro Video */}
+      {showIntro && !isNewYear && (
+        <div className="fixed inset-0 z-50 bg-black">
+          <video
+            src={IntroVideo}
+            className="w-full h-full object-cover"
+            autoPlay
+            muted
+            playsInline
+            onEnded={() => setShowIntro(false)}
+          />
+          <button
+            type="button"
+            onClick={() => setShowIntro(false)}
+            className="absolute bottom-8 right-8 z-10 rounded-full border border-white/20 bg-black/50 px-5 py-2 text-xs font-medium uppercase tracking-[0.25em] text-white/80 backdrop-blur-md transition hover:border-white/40 hover:bg-black/70 hover:text-white cursor-pointer"
+          >
+            Skip
+          </button>
+        </div>
       )}
 
       {/* Main Content */}
-      {!isNewYear && (
-        <div className="relative z-10 text-center px-4 py-8 w-full max-w-6xl font-sans animate-throw-in">
+      {!isNewYear && !showIntro && (
+        <main className="relative z-10 w-full max-w-6xl px-5 py-12 flex flex-col items-center animate-throw-in">
           {/* Title */}
-          <h1 
-            className="text-4xl md:text-6xl lg:text-7xl font-bold bg-gradient-to-r from-yellow-300 via-pink-300 to-purple-300 bg-clip-text text-transparent animate-pulse drop-shadow-lg block"
-            style={{ marginBottom: '3rem' }}
-          >
-            Countdown To {TARGET_DATE.getFullYear()}
+          <h1 className="text-center font-display font-medium tracking-tight text-3xl md:text-5xl lg:text-6xl">
+            <span className="text-white/60">Countdown to </span>
+            <span className="title-gradient">{targetYear}</span>
           </h1>
-          
-          {/* Countdown Display */}
-          <div 
-            className="grid grid-cols-2 md:grid-cols-4 mb-12"
-            style={{ gap: getCountdownGap() }}
-          >
-            <TimeUnit value={timeLeft.days} label="Days" />
-            <TimeUnit value={timeLeft.hours} label="Hours" />
-            <TimeUnit value={timeLeft.minutes} label="Minutes" />
-            <TimeUnit value={timeLeft.seconds} label="Seconds" />
-          </div>
 
-          {/* Decorative Elements */}
-          <div className="flex justify-center items-center gap-4 mt-8">
-            <div className="w-16 md:w-24 h-1 bg-gradient-to-r from-transparent via-white/50 to-transparent"></div>
-            <div className="text-white/50 text-sm md:text-base lg:text-lg xl:text-xl 2xl:text-2xl">
-              {new Date().toLocaleDateString('en-US', { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric' 
-              })}
-            </div>
-            <div className="w-16 md:w-24 h-1 bg-gradient-to-r from-transparent via-white/50 to-transparent"></div>
-          </div>
-        </div>
-      )}
-
-      {/* Floating Particles */}
-      <div className="absolute inset-0 pointer-events-none">
-        {particlePositions.map((particle, i) => (
+          {/* Countdown panel */}
           <div
-            key={i}
-            className="absolute w-2 h-2 bg-white/30 rounded-full animate-float"
-            style={{
-              left: `${particle.left}%`,
-              top: `${particle.top}%`,
-              animationDelay: `${particle.delay}s`,
-              animationDuration: `${particle.duration}s`,
-            }}
-          />
-        ))}
-      </div>
-
-      {/* Final Seconds Images/Text Display */}
-      {showFinalSecondsImage && (finalSecondsImage || finalSecondsText) && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-          <div className="relative w-full h-full flex items-center justify-center">
-            {finalSecondsText ? (
-              <div className="flex flex-col items-center justify-center">
-                {/* Text Only - No Countdown Number */}
-                <h2 
-                  key={timeLeft.seconds}
-                  className="text-4xl md:text-6xl lg:text-7xl font-bold text-white animate-pulse drop-shadow-2xl text-center px-8"
-                  style={{
-                    fontFamily: "'Playfair Display', serif",
-                    textShadow: '0 0 40px rgba(255, 255, 255, 0.5), 0 0 80px rgba(255, 255, 255, 0.3)',
-                    letterSpacing: '0.1em',
-                    fontWeight: 700
-                  }}
-                >
-                  {finalSecondsText}
-                </h2>
-              </div>
-            ) : (
-              <>
-                <img
-                  key={timeLeft.seconds}
-                  src={finalSecondsImage}
-                  alt={`Final ${timeLeft.seconds} seconds`}
-                  className="image-grow-to-full-height rounded-lg shadow-2xl"
-                  style={{ height: 'auto', width: 'auto' }}
-                />
-                {/* Countdown Overlay */}
-                <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
-                  <div key={`countdown-${timeLeft.seconds}`} className="countdown-number animate-countdown-slide">
-                    {timeLeft.seconds}
-                  </div>
-                </div>
-              </>
-            )}
+            ref={panelRef}
+            onMouseMove={handlePanelMouseMove}
+            className="countdown-panel mt-10 md:mt-14 w-full rounded-[2rem] px-6 py-10 md:px-12 md:py-14"
+          >
+            <div className="relative grid grid-cols-2 gap-y-10 sm:flex sm:items-center sm:justify-between">
+              <TimeUnit value={timeLeft.days} label="Days" />
+              <Separator />
+              <TimeUnit value={timeLeft.hours} label="Hours" />
+              <Separator />
+              <TimeUnit value={timeLeft.minutes} label="Minutes" />
+              <Separator />
+              <TimeUnit value={timeLeft.seconds} label="Seconds" accent />
+            </div>
           </div>
-        </div>
+
+          {/* Year progress */}
+          <div className="mt-10 md:mt-12 w-full max-w-xl">
+            <div className="flex items-baseline justify-between text-xs md:text-sm text-white/50">
+              <span className="uppercase tracking-[0.25em]">{targetYear - 1} complete</span>
+              <span className="font-display tabular-nums text-white/80">
+                {yearProgress.toFixed(2)}%
+              </span>
+            </div>
+            <div className="mt-3 h-[3px] w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className="progress-fill h-full rounded-full"
+                style={{ width: `${yearProgress}%` }}
+              />
+            </div>
+            <p className="mt-6 text-center text-xs md:text-sm tracking-wide text-white/35">
+              {new Date().toLocaleDateString("en-US", {
+                weekday: "long",
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
+            </p>
+          </div>
+        </main>
       )}
+
+      {/* Final 10-Second Countdown Video (00:00:00:10 -> 00:00:00:01) - preloaded, shown when due */}
+      <div className={`fixed inset-0 z-50 bg-black ${isFinalTenSeconds ? "" : "invisible pointer-events-none"}`}>
+        <video
+          ref={finalVideoRef}
+          src={FinalCountdownVideo}
+          preload="auto"
+          className="w-full h-full object-cover"
+          muted
+          playsInline
+        />
+      </div>
     </div>
   );
 };

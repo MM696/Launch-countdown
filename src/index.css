@@ -1,9 +1,7 @@
 @import "tailwindcss";
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+@theme {
+  --font-display: "Space Grotesk", "Inter", sans-serif;
 }
 
 body {
@@ -195,4 +193,194 @@ body {
 
 .animate-hny-text {
   animation: hnyText 1.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* ---------- Countdown: rolling digits ---------- */
+.digit-window {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.digit-strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+}
+
+.digit-strip > span {
+  height: 1em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.digits-accent {
+  color: #fda4af;
+  filter: drop-shadow(0 0 24px rgba(251, 113, 133, 0.5));
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.animate-blink {
+  animation: blink 1s steps(1, end) infinite;
+}
+
+/* ---------- Countdown: title + progress ---------- */
+.title-gradient {
+  background: linear-gradient(100deg, #fde68a, #fb7185 45%, #a78bfa);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient 6s ease infinite;
+}
+
+.progress-fill {
+  background: linear-gradient(90deg, #a78bfa, #fb7185, #fde68a);
+  box-shadow: 0 0 16px rgba(251, 113, 133, 0.6);
+  transition: width 1s linear;
+}
+
+/* ---------- Countdown: glass panel with cursor spotlight ---------- */
+.countdown-panel {
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 30px 80px -20px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  overflow: hidden;
+}
+
+.countdown-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    420px circle at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.08),
+    transparent 60%
+  );
+  pointer-events: none;
+}
+
+/* ---------- Background: aurora, grid, grain, watermark ---------- */
+.aurora {
+  position: absolute;
+  inset: -20%;
+  filter: blur(90px);
+  opacity: 0.35;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+  mix-blend-mode: screen;
+  animation: drift 24s ease-in-out infinite alternate;
+}
+
+.aurora-violet {
+  width: 55vw;
+  height: 55vw;
+  top: 5%;
+  left: 5%;
+  background: #6d28d9;
+}
+
+.aurora-rose {
+  width: 45vw;
+  height: 45vw;
+  top: 35%;
+  right: 5%;
+  background: #e11d48;
+  animation-duration: 30s;
+  animation-delay: -8s;
+}
+
+.aurora-amber {
+  width: 35vw;
+  height: 35vw;
+  bottom: 0;
+  left: 35%;
+  background: #f59e0b;
+  opacity: 0.55;
+  animation-duration: 36s;
+  animation-delay: -16s;
+}
+
+@keyframes drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(8vw, -6vh) scale(1.15); }
+  100% { transform: translate(-6vw, 8vh) scale(0.9); }
+}
+
+.bg-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+
+.grain {
+  opacity: 0.08;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.year-watermark {
+  font-size: clamp(10rem, 38vw, 34rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.07);
+  transform: translateY(4%);
+}
+
+/* ---------- Background interlude video: let it show through ---------- */
+.scrim,
+.aurora,
+.bg-grid {
+  transition: opacity 1s ease;
+}
+
+.countdown-panel {
+  transition: backdrop-filter 1s ease, -webkit-backdrop-filter 1s ease, background 1s ease;
+}
+
+[data-interlude="true"] .scrim,
+[data-interlude="true"] .aurora,
+[data-interlude="true"] .bg-grid {
+  opacity: 0;
+}
+
+[data-interlude="true"] .countdown-panel {
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  background: rgba(0, 0, 0, 0.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-blob,
+  .title-gradient,
+  .animate-blink {
+    animation: none;
+  }
+  .digit-strip {
+    transition: none;
+  }
 }
