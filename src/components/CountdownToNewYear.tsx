@@ -2,8 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import Confetti from "react-confetti";
 import BackgroundImg from "../assets/Tender Holy Family in Warm Impasto.png";
 import HnyVideo from "../assets/hny-3.mp4";
-// import WelcomeVideo from "../assets/welcome.mp4";
-import IntroVideo from "../assets/ca6986483c30f5e7c07a20d3466c6b6b_720w.mp4";
+import WelcomeVideo from "../assets/1228.mp4";
 import BgInterludeVideo from "../assets/81eb5207239d5907a6cb03658bdc3e62_720w.mp4";
 import FinalCountdownVideo from "../assets/1222.mp4";
 import MclenhubLogo from "../assets/1001192995.png";
@@ -27,8 +26,15 @@ const TARGET_DATE = new Date(2027, 0, 1, 0, 0, 0);
 
 const YEAR_START = new Date(TARGET_DATE.getFullYear() - 1, 0, 1, 0, 0, 0);
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-const NEW_YEAR_MESSAGE =
-  "From all of us at MCLENHUB, we wish all parishioners of Holy Family a happy new year filled with good health, renewed energy, greater opportunites to learn, build and launch your dreams.";
+const LOGO_SHIMMER_INTERVAL = 30_000;
+const HNY_DISPLAY_DURATION = 60_000;
+const LOGO_SPARKLES = [
+  { left: "22%", top: "28%", delay: "0.75s" },
+  { left: "40%", top: "70%", delay: "1s" },
+  { left: "50%", top: "44%", delay: "1.25s" },
+  { left: "68%", top: "26%", delay: "1.45s" },
+  { left: "78%", top: "62%", delay: "1.65s" },
+];
 
 const getTimeLeft = (): TimeLeft => {
   const timeDiff = Math.max(0, TARGET_DATE.getTime() - Date.now());
@@ -86,14 +92,54 @@ const Separator = () => (
   </span>
 );
 
+const BrandLogo: React.FC<{ className?: string }> = ({ className = "" }) => {
+  const [shimmerCycle, setShimmerCycle] = useState(0);
+
+  // Replay the logo shimmer every 30 seconds
+  useEffect(() => {
+    const interval = window.setInterval(
+      () => setShimmerCycle((cycle) => cycle + 1),
+      LOGO_SHIMMER_INTERVAL
+    );
+    return () => window.clearInterval(interval);
+  }, []);
+
+  return (
+    <div
+      className={`animate-fade-in fixed bottom-4 right-4 md:bottom-6 md:right-8 h-16 w-16 md:h-24 md:w-24 mix-blend-screen pointer-events-none ${className}`}
+    >
+      <img
+        src={MclenhubLogo}
+        alt="mclenhub"
+        className="h-full w-full object-contain grayscale opacity-70"
+      />
+      <div key={shimmerCycle} className="absolute inset-0 pointer-events-none" aria-hidden>
+        <span
+          className="logo-shimmer"
+          style={{
+            maskImage: `url(${MclenhubLogo})`,
+            WebkitMaskImage: `url(${MclenhubLogo})`,
+          }}
+        />
+        {LOGO_SPARKLES.map((sparkle) => (
+          <span
+            key={sparkle.delay}
+            className="logo-sparkle"
+            style={{ left: sparkle.left, top: sparkle.top, animationDelay: sparkle.delay }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const CountdownToNewYear: React.FC = () => {
   const [timeLeft, setTimeLeft] = useState<TimeLeft>(getTimeLeft);
   const [yearProgress, setYearProgress] = useState(getYearProgress);
-  const [showIntro, setShowIntro] = useState(true);
   const [showBgVideo, setShowBgVideo] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
-  const [typedCount, setTypedCount] = useState(0);
-  // const [showWelcomeVideo, setShowWelcomeVideo] = useState(false);
+  const [showLogo, setShowLogo] = useState(false);
+  const [showWelcomeVideo, setShowWelcomeVideo] = useState(false);
   const [windowSize, setWindowSize] = useState({
     width: window.innerWidth,
     height: window.innerHeight,
@@ -101,7 +147,7 @@ const CountdownToNewYear: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const bgVideoRef = useRef<HTMLVideoElement>(null);
   const finalVideoRef = useRef<HTMLVideoElement>(null);
-  // const welcomeVideoRef = useRef<HTMLVideoElement>(null);
+  const welcomeVideoRef = useRef<HTMLVideoElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -172,41 +218,23 @@ const CountdownToNewYear: React.FC = () => {
     }
   }, [isNewYear]);
 
-  // After 5 seconds of Happy New Year display, reveal message letter by letter
+  // After 5 seconds of Happy New Year display, reveal the logo
   useEffect(() => {
-    if (!isNewYear) {
-      setTypedCount(0);
-      return;
-    }
+    setShowLogo(false);
+    if (!isNewYear) return;
 
-    let typeInterval: number | undefined;
-    setTypedCount(0);
-    const startTimer = window.setTimeout(() => {
-      typeInterval = window.setInterval(() => {
-        setTypedCount((prev) => {
-          if (prev >= NEW_YEAR_MESSAGE.length) {
-            window.clearInterval(typeInterval);
-            return prev;
-          }
-          return prev + 1;
-        });
-      }, 40);
-    }, 5000);
-
-    return () => {
-      window.clearTimeout(startTimer);
-      if (typeInterval !== undefined) window.clearInterval(typeInterval);
-    };
-  }, [isNewYear, NEW_YEAR_MESSAGE]);
+    const timer = window.setTimeout(() => setShowLogo(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, [isNewYear]);
 
   // Trigger background interlude video every minute when seconds hit 08
   useEffect(() => {
-    if (showIntro || isNewYear || isFinalTenSeconds) return;
+    if (isNewYear || isFinalTenSeconds) return;
 
     if (timeLeft.seconds === 8 && !showBgVideo) {
       setShowBgVideo(true);
     }
-  }, [showIntro, isNewYear, isFinalTenSeconds, timeLeft.seconds, showBgVideo]);
+  }, [isNewYear, isFinalTenSeconds, timeLeft.seconds, showBgVideo]);
 
   useEffect(() => {
     if (showBgVideo && bgVideoRef.current) {
@@ -217,31 +245,31 @@ const CountdownToNewYear: React.FC = () => {
     }
   }, [showBgVideo]);
 
-  // // Handle hny-3 video end - play welcome video
-  // const handleHnyVideoEnd = () => {
-  //   setShowWelcomeVideo(true);
-  //   if (welcomeVideoRef.current) {
-  //     welcomeVideoRef.current.play().catch((error) => {
-  //       console.error("Error playing welcome video:", error);
-  //     });
-  //   }
-  // };
+  // Switch to the welcome video after hny-3 has displayed for 1 minute
+  useEffect(() => {
+    setShowWelcomeVideo(false);
+    if (!isNewYear) return;
 
-  // // Play welcome video when it should be shown
-  // useEffect(() => {
-  //   if (showWelcomeVideo && welcomeVideoRef.current) {
-  //     welcomeVideoRef.current.play().catch((error) => {
-  //       console.error("Error playing welcome video:", error);
-  //     });
-  //   }
-  // }, [showWelcomeVideo]);
+    const timer = window.setTimeout(() => setShowWelcomeVideo(true), HNY_DISPLAY_DURATION);
+    return () => window.clearTimeout(timer);
+  }, [isNewYear]);
+
+  useEffect(() => {
+    if (showWelcomeVideo && welcomeVideoRef.current) {
+      videoRef.current?.pause();
+      welcomeVideoRef.current.currentTime = 0;
+      welcomeVideoRef.current.play().catch((error) => {
+        console.error("Error playing welcome video:", error);
+      });
+    }
+  }, [showWelcomeVideo]);
 
   const targetYear = TARGET_DATE.getFullYear();
 
   return (
     <div
       className="min-h-screen w-full relative overflow-hidden flex items-center justify-center bg-[#07060d] text-white"
-      data-interlude={showBgVideo && !showIntro && !isNewYear}
+      data-interlude={showBgVideo && !isNewYear}
     >
       {/* Background image */}
       <div
@@ -253,7 +281,7 @@ const CountdownToNewYear: React.FC = () => {
         ref={bgVideoRef}
         src={BgInterludeVideo}
         className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 pointer-events-none ${
-          showBgVideo && !showIntro && !isNewYear ? "opacity-100" : "opacity-0"
+          showBgVideo && !isNewYear ? "opacity-100" : "opacity-0"
         }`}
         muted
         playsInline
@@ -293,7 +321,7 @@ const CountdownToNewYear: React.FC = () => {
       )}
 
       {/* New Year Video - always preloaded, revealed at 00:00:00 */}
-      <div className={`fixed inset-0 z-50 bg-black ${isNewYear ? "" : "invisible pointer-events-none"}`}>
+      <div className={`fixed inset-0 z-50 bg-black ${isNewYear && !showWelcomeVideo ? "" : "invisible pointer-events-none"}`}>
           <video
             ref={videoRef}
             src={HnyVideo}
@@ -302,10 +330,9 @@ const CountdownToNewYear: React.FC = () => {
             loop
             muted
             playsInline
-            // onEnded={handleHnyVideoEnd}
           />
           {/* Happy New Year Text Overlay */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center z-[60] px-6 py-8 text-center overflow-y-auto">
+          <div className="absolute inset-0 flex flex-col items-center justify-center z-[60] px-6 py-8 text-center overflow-hidden">
             <h1 className={`text-6xl md:text-8xl lg:text-9xl font-bold text-center ${isNewYear ? "animate-hny-text" : "opacity-0"}`}>
               <span className="block bg-gradient-to-r from-yellow-300 via-pink-300 via-purple-300 to-yellow-300 bg-clip-text text-transparent drop-shadow-2xl" style={{
                 fontFamily: "'Playfair Display', serif",
@@ -316,67 +343,26 @@ const CountdownToNewYear: React.FC = () => {
                 HAPPY NEW YEAR
               </span>
             </h1>
-
-            {typedCount > 0 && (
-              <p
-                className="mt-8 max-w-3xl text-lg md:text-2xl lg:text-3xl font-light leading-relaxed text-white/95 drop-shadow-[0_2px_16px_rgba(0,0,0,0.9)]"
-                style={{ fontFamily: "'Playfair Display', serif" }}
-              >
-                {NEW_YEAR_MESSAGE.slice(0, typedCount)}
-                {typedCount < NEW_YEAR_MESSAGE.length && (
-                  <span className="inline-block w-[2px] h-[1em] ml-1 align-middle bg-yellow-300 animate-blink" />
-                )}
-              </p>
-            )}
-
-            {typedCount >= NEW_YEAR_MESSAGE.length && (
-              <img
-                src={MclenhubLogo}
-                alt="mclenhub"
-                className="animate-fade-in mt-10 h-16 md:h-24 w-auto object-contain"
-              />
-            )}
           </div>
+
+          {showLogo && <BrandLogo className="z-[70]" />}
       </div>
 
-      {/* Welcome Video - Plays after hny-3 (disabled: welcome.mp4 is missing)
-      {showWelcomeVideo && (
-        <div className="fixed inset-0 z-50 bg-black">
-          <video
-            ref={welcomeVideoRef}
-            src={WelcomeVideo}
-            className="w-full h-full object-cover"
-            autoPlay
-            loop
-            muted
-            playsInline
-          />
-        </div>
-      )} */}
-
-      {/* Intro Video */}
-      {showIntro && !isNewYear && (
-        <div className="fixed inset-0 z-50 bg-black">
-          <video
-            src={IntroVideo}
-            className="w-full h-full object-cover"
-            autoPlay
-            muted
-            playsInline
-            onEnded={() => setShowIntro(false)}
-          />
-          <button
-            type="button"
-            onClick={() => setShowIntro(false)}
-            className="absolute bottom-8 right-8 z-10 rounded-full border border-white/20 bg-black/50 px-5 py-2 text-xs font-medium uppercase tracking-[0.25em] text-white/80 backdrop-blur-md transition hover:border-white/40 hover:bg-black/70 hover:text-white cursor-pointer"
-          >
-            Skip
-          </button>
-        </div>
-      )}
+      {/* Welcome Video - preloaded, shown after 1 minute of hny-3 */}
+      <div className={`fixed inset-0 z-50 bg-black ${showWelcomeVideo ? "" : "invisible pointer-events-none"}`}>
+        <video
+          ref={welcomeVideoRef}
+          src={WelcomeVideo}
+          preload="auto"
+          className="w-full h-full object-cover"
+          loop
+          muted
+          playsInline
+        />
+      </div>
 
       {/* Main Content */}
-      {!isNewYear && !showIntro && (
+      {!isNewYear && (
         <main className="relative z-10 w-full max-w-6xl px-5 py-12 flex flex-col items-center animate-throw-in">
           {/* Title */}
           <h1 className="text-center font-display font-medium tracking-tight text-3xl md:text-5xl lg:text-6xl">
@@ -426,6 +412,8 @@ const CountdownToNewYear: React.FC = () => {
           </div>
         </main>
       )}
+
+      {!isNewYear && <BrandLogo className="z-[60]" />}
 
       {/* Final 10-Second Countdown Video (00:00:00:10 -> 00:00:00:01) - preloaded, shown when due */}
       <div className={`fixed inset-0 z-50 bg-black ${isFinalTenSeconds ? "" : "invisible pointer-events-none"}`}>
